@@ -34,20 +34,17 @@ try {
 
 ```php
 use PhpOpcua\Client\ClientBuilder;
-use PhpOpcua\Nodeset\Robotics\RoboticsRegistrar;
-use PhpOpcua\Nodeset\Robotics\DataTypes\AxisInformation;
+use PhpOpcua\Nodeset\AMB\AMBRegistrar;
+use PhpOpcua\Nodeset\AMB\Types\NameNodeIdDataType;
 
 $client = ClientBuilder::create()
-    ->loadGeneratedTypes(new RoboticsRegistrar())
+    ->loadGeneratedTypes(new AMBRegistrar())
     ->connect('opc.tcp://...');
 
-$axis = $client->read('ns=2;s=Axis1')->getValue();
-assert($axis instanceof AxisInformation, 'Robotics registrar not loaded');
+$name = $client->read('ns=2;s=Asset/Name')->getValue();
+assert($name instanceof NameNodeIdDataType, 'AMB registrar not loaded, or other namespace indexes');
 
-echo "{$axis->name}: range [{$axis->minValue}, {$axis->maxValue}] {$axis->unit->name}\n";
-if ($axis->description !== null) {
-    echo "  description: {$axis->description}\n";
-}
+echo "{$name->Name->text}: {$name->NodeId}\n";
 ```
 
 ## R3 — Load multiple unrelated specs
@@ -132,27 +129,31 @@ foreach ($refs as $ref) {
 }
 ```
 
-Constants survive namespace remapping (the typed-read pipeline handles it).
+The constants carry the indexes of the NodeSet2.xml: check that the server uses the same ones.
 
 ## R8 — Build a DTO and write it
 
+`write()` does not accept a DTO. Encode it with its codec and write an `ExtensionObject`:
+
 ```php
-use PhpOpcua\Nodeset\Robotics\DataTypes\AxisInformation;
-use PhpOpcua\Nodeset\DI\Enums\EngineeringUnit;
+use PhpOpcua\Client\Encoding\BinaryEncoder;
+use PhpOpcua\Client\Types\ExtensionObject;
+use PhpOpcua\Client\Types\LocalizedText;
+use PhpOpcua\Client\Types\NodeId;
+use PhpOpcua\Nodeset\AMB\Codecs\NameNodeIdDataTypeCodec;
+use PhpOpcua\Nodeset\AMB\Types\NameNodeIdDataType;
 
-$axis = new AxisInformation(
-    name: 'X-Axis',
-    minValue: 0.0,
-    maxValue: 1500.0,
-    unit: EngineeringUnit::MILLIMETRE,
-    description: 'Carriage X-axis',
-);
+$encoder = new BinaryEncoder();
+(new NameNodeIdDataTypeCodec())->encode($encoder, new NameNodeIdDataType(
+    Name: new LocalizedText('en', 'Cooling Pump 1'),
+    NodeId: NodeId::numeric(2, 1042),
+));
 
-$client->write('ns=2;s=Axis1', $axis);
-// → codec serializes the DTO, client wraps in ExtensionObject + Variant
+// 5012 is the binary encoding of NameNodeIdDataType; use the namespace index of the server.
+$client->write('ns=2;s=Asset/Name', new ExtensionObject(NodeId::numeric(2, 5012), 1, $encoder->getBuffer()));
 ```
 
-DTOs are `readonly` — construct with named arguments, can't mutate later. To "update" a value, build a new DTO and write it.
+DTOs are `readonly`: to change a value, build a new DTO.
 
 ## R9 — Using ManagedClient (session manager)
 
@@ -216,16 +217,16 @@ php_opcua_symfony_opcua:
 
 ```php
 use PhpOpcua\SymfonyOpcua\OpcuaManager;
-use PhpOpcua\Nodeset\MachineTool\DataTypes\Tool;
+use PhpOpcua\Nodeset\AMB\Types\NameNodeIdDataType;
 
 class ToolListController {
     public function __construct(private OpcuaManager $opcua) {}
 
     public function __invoke(): JsonResponse {
         $client = $this->opcua->connect('machine1');
-        $tool = $client->read('ns=2;s=ActiveTool')->getValue();
-        assert($tool instanceof Tool);
-        return $this->json(['name' => $tool->name, 'lifeRemaining' => $tool->lifeRemaining]);
+        $name = $client->read('ns=2;s=Asset/Name')->getValue();
+        assert($name instanceof NameNodeIdDataType);
+        return $this->json(['name' => $name->Name->text]);
     }
 }
 ```

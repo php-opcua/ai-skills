@@ -96,7 +96,7 @@ $builder->loadGeneratedTypes(
 );
 ```
 
-Every additional registrar costs boot-time codec registration (microseconds per codec — but they add up across the 193 total codecs). Add only what you use.
+Every additional registrar costs boot-time codec registration (microseconds per codec — but they add up across the 225 total codecs). Add only what you use.
 
 ### `only: true` — debug knob
 

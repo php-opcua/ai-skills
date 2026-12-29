@@ -1,19 +1,19 @@
 ---
 name: opcua-client-nodeset
-description: Drop pre-generated PHP types for 51 OPC Foundation companion specifications (Robotics, MachineTool, DI, Machinery, BACnet, MTConnect, AutoID, ISA-95, PackML, PROFINET, …) into a php-opcua/opcua-client application. One ClientBuilder::loadGeneratedTypes(new RoboticsRegistrar()) call and every read on a structured node returns a typed PHP enum or readonly DTO instead of a raw ExtensionObject. Use this skill whenever an OPC UA task involves a companion specification — typed enums, Structure DataType decoding, well-known NodeId constants, dependency-resolved codec registration, or re-generating PHP from NodeSet2.xml.
+description: Drop pre-generated PHP types for 52 OPC Foundation companion specifications (Robotics, MachineTool, DI, Machinery, BACnet, MTConnect, AutoID, ISA-95, PackML, PROFINET, …) into a php-opcua/opcua-client application. One ClientBuilder::loadGeneratedTypes(new RoboticsRegistrar()) call and every read on a structured node returns a typed PHP enum or readonly DTO instead of a raw ExtensionObject. Use this skill whenever an OPC UA task involves a companion specification — typed enums, Structure DataType decoding, well-known NodeId constants, dependency-resolved codec registration, or re-generating PHP from NodeSet2.xml.
 license: MIT
 compatibility: Requires PHP >= 8.2 and php-opcua/opcua-client v4.7+. Pure PHP — no C extensions. The bundled UA-Nodeset/ XML sources are MIT-licensed by the OPC Foundation.
 metadata:
   package: php-opcua/opcua-client-nodeset
-  version: v4.7.0
+  version: v4.7.1
   ecosystem: php-opcua
-  generated_files: 807
-  specifications: 51
+  generated_files: 878
+  specifications: 52
 ---
 
-# php-opcua/opcua-client-nodeset — v4.7.0 skill
+# php-opcua/opcua-client-nodeset — v4.7.1 skill
 
-Pre-generated PHP types for 51 OPC Foundation companion specifications. A read-only library — every file in `src/` is the deterministic output of `composer generate` against `UA-Nodeset/`. Plug it into `opcua-client` with one builder call and structured OPC UA values come back as typed PHP enums and `readonly` DTOs.
+Pre-generated PHP types for 52 OPC Foundation companion specifications. A read-only library — every file in `src/` is the deterministic output of `composer generate` against `UA-Nodeset/`. Plug it into `opcua-client` with one builder call and structured OPC UA values come back as typed PHP enums and `readonly` DTOs.
 
 ## When to use this skill
 
@@ -35,7 +35,7 @@ Do NOT activate for: generic OPC UA tasks not touching companion specs — use t
                               │
                               ▼   composer generate
                   src/<Spec>/Enums/*.php            ← PHP enums
-                  src/<Spec>/DataTypes/*.php        ← readonly DTOs
+                  src/<Spec>/Types/*.php            ← readonly DTOs
                   src/<Spec>/Codecs/*.php           ← ExtensionObject codecs
                   src/<Spec>/<Spec>NodeIds.php      ← well-known NodeId constants
                   src/<Spec>/<Spec>Registrar.php    ← implements GeneratedTypeRegistrar
@@ -56,7 +56,7 @@ Do NOT activate for: generic OPC UA tasks not touching companion specs — use t
 
 Three things to know:
 
-1. **Read-only library.** All 807 PHP files are generator output. Don't hand-edit them — they'll be overwritten next regeneration. Hand-edit the generator (`generate.php`) if behavior needs to change.
+1. **Read-only library.** All 878 PHP files are generator output. Don't hand-edit them — they'll be overwritten next regeneration. Hand-edit the generator (`generate.php`) if behavior needs to change.
 2. **Registrars walk dependencies themselves.** `new RoboticsRegistrar()` auto-loads DI + Machinery. You almost never need to list multiple registrars unless they're independent branches (e.g. Robotics + BACnet — both depend on DI but on nothing in common otherwise).
 3. **Typed reads need both**: the codec (for Structure decode) AND the enum mapping (for Enumeration auto-cast). Both come from the same registrar. Don't register codecs manually if a registrar exists for the spec.
 
@@ -92,7 +92,7 @@ $systemType = $client->read(RoboticsNodeIds::MOTION_DEVICE_SYSTEM_TYPE);
 | Working with the generated enums (auto-cast, lookup, all-cases iteration) | [`references/ENUMS.md`](references/ENUMS.md) |
 | Working with Structure DTOs and ExtensionObject codecs | [`references/DTOS.md`](references/DTOS.md) |
 | Re-generating from XML (composer generate, what `generate.php` does, adding a new spec) | [`references/REGENERATION.md`](references/REGENERATION.md) |
-| The 51 spec catalogue — what each spec is for, primary use cases | [`references/CATALOGUE.md`](references/CATALOGUE.md) |
+| The 52 spec catalogue — what each spec is for, primary use cases | [`references/CATALOGUE.md`](references/CATALOGUE.md) |
 | Debugging unexpected behaviour or common mistakes | [`references/PITFALLS.md`](references/PITFALLS.md) |
 | Complete worked examples (Laravel, Symfony, ManagedClient, multi-spec, vendor NodeSet2) | [`assets/recipes.md`](assets/recipes.md) |
 
@@ -129,7 +129,7 @@ final class RoboticsNodeIds
 }
 ```
 
-The `ns=N` here is the **canonical** namespace index per the OPC Foundation. At runtime, your server's actual namespace index may differ — `Client::resolveNodeId()` and the typed-read pipeline auto-remap. Use the constants for readability; the runtime resolution is automatic.
+The `ns=N` here is the **canonical** namespace index per the OPC Foundation. At runtime, your server's actual namespace index may differ — the constants are not remapped. Pass `namespaceArray` to the registrar to adapt codecs and enums.
 
 ### Generated enums and DTOs
 
@@ -137,19 +137,20 @@ Reachable but rarely written explicitly — the typed-read pipeline gives them t
 
 ```php
 use PhpOpcua\Nodeset\Robotics\Enums\OperationalModeEnumeration;
-use PhpOpcua\Nodeset\Robotics\DataTypes\AxisInformation;
+use PhpOpcua\Nodeset\AMB\Types\NameNodeIdDataType;
 
 OperationalModeEnumeration::from(2);                                       // explicit int → case
 foreach (OperationalModeEnumeration::cases() as $case) { /* … */ }
 
-$dto = new AxisInformation(name: 'X', minValue: 0.0, maxValue: 100.0, unit: …);
+$dto = new NameNodeIdDataType(Name: new LocalizedText('en', 'Pump'), NodeId: NodeId::numeric(2, 1));
 ```
 
-## v4.7.0 alignment
+## v4.7.1
 
-- Composer constraint: `"php-opcua/opcua-client": "^4.7.0"`
-- String, ByteString and DateTime properties of the DTOs are nullable: handle `null` before using them.
-- DTOs with `NodeId` and `LocalizedText` properties can now be constructed. Structures with optional fields, unions, inherited or nested structure fields are still not decoded correctly (see the CHANGELOG).
+- Codecs follow the OPC UA binary encoding for optional fields, unions, inherited fields and nested structures, and are registered under the id of the binary encoding. Up to v4.7.0 the DTOs were not returned by real servers.
+- DTO constructors changed: inherited fields first, nested DTOs, `Enums\X|int`, `SwitchField` in unions.
+- `new <Spec>Registrar(namespaceArray: $namespaces)` adapts the namespace indexes to the server.
+- `write()` does not accept a DTO: see `references/DTOS.md`.
 
 ## v4.5.0 alignment
 
@@ -157,7 +158,6 @@ Lock-step with `php-opcua/opcua-client` v4.5.0:
 
 - Uses `ClientBuilder::loadGeneratedTypes(GeneratedTypeRegistrar ...)` — added in core v4.4
 - Uses `GeneratedTypeRegistrar` interface from core `PhpOpcua\Client\Repository\`
-- Every generated DTO implements `WireSerializable` so it round-trips through `opcua-session-manager`'s `ManagedClient` and through the PSR-16 cache safely (JSON-gated by `WireTypeRegistry`)
 - Composer constraint: `"php-opcua/opcua-client": "^4.5.0"`
 
 Nothing in core v4.5.0 touches the `Repository\*` / `Encoding\*` surface this package consumes — its security hardening, typed `PublishResult` notifications and `final` wire DTOs are all outside it. The v4.5.0 release of *this* package does ship generated-code changes, but they fix pre-existing defects (registrar dependency references that did not resolve on case-sensitive filesystems, and 25 codecs that could not resolve their enums) — see the CHANGELOG.
@@ -172,7 +172,7 @@ Nothing in core v4.5.0 touches the `Repository\*` / `Encoding\*` surface this pa
 
 4. **Don't try to import every spec at once.** Each `<Spec>Registrar` you add costs codec registration time at boot. Add only the specs you actually use.
 
-5. **DTOs are `readonly class`** — public readonly properties, not getters. `$axis->minValue`, never `$axis->getMinValue()`.
+5. **DTOs are `readonly class`** — public readonly properties, not getters. `$name->NodeId`, never `$name->getNodeId()`.
 
 6. **Enum case names are TitleCase + underscore-separated for multi-word names.** Generator output is deterministic — `MANUAL_HIGH_SPEED`, not `MANUALHIGHSPEED` or `manualHighSpeed`.
 
@@ -185,7 +185,7 @@ Nothing in core v4.5.0 touches the `Repository\*` / `Encoding\*` surface this pa
 Don't write code that:
 
 - Hard-codes `ns=N` numeric prefixes from the constants — the runtime namespace index may differ. Always pass the constant (or use `resolveNodeId('/Objects/MyMachine/…')`).
-- Tries to `unserialize()` a cached DTO — they're WireSerializable, decoded via the wire registry (gadget-chain-safe).
+- Puts a DTO in the PSR-16 cache or sends it through `opcua-session-manager`: DTOs are not `WireSerializable` and are refused.
 - Calls `$client->getRepository()->register(new <Spec>Codec())` manually when a `<Spec>Registrar` exists — duplicate registration is rejected with a clear exception, but you're doing extra work for nothing.
 - Imports a DTO class directly when the value comes from a `read()` — the auto-decode gives you the right type automatically.
 - Edits files under `src/` — they get overwritten on next `composer generate`.

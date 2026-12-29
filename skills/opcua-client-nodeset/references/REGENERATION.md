@@ -17,13 +17,13 @@ The root-level script is the canonical generator. Per NodeSet2.xml file:
 1. **Parse XML metadata** — namespace URI, model version, dependencies on other NodeSets
 2. **Resolve spec name** — from the XML's `<Model ModelUri="...">` plus a name-mapping table
 3. **Pass 1 — Enumerations** — every `<UADataType IsAbstract="false">` with `<Definition IsOptionSet="false">` and integer `<Field Value="N">` children → emits `src/<Spec>/Enums/<Name>.php`
-4. **Pass 2 — Structure DataTypes** — every `<UADataType IsAbstract="false">` with `<Definition>` whose fields reference types (not enum cases) → emits `src/<Spec>/DataTypes/<Name>.php` + `src/<Spec>/Codecs/<Name>Codec.php`
+4. **Pass 2 — Structure DataTypes** — every `<UADataType IsAbstract="false">` with `<Definition>` whose fields reference types (not enum cases) → emits `src/<Spec>/Types/<Name>.php` + `src/<Spec>/Codecs/<Name>Codec.php`
 5. **Pass 3 — Well-known NodeIds** — every `<UAObjectType>`, `<UADataType>`, `<UAVariableType>` at the spec's root → emits a `public const` entry in `src/<Spec>/<Spec>NodeIds.php`
 6. **Pass 4 — Dependency graph** — reads `<RequiredModel>` entries from each XML, emits `dependencyRegistrars()` return values in `src/<Spec>/<Spec>Registrar.php`
 7. **Pass 5 — Enum mappings** — for every `<UAVariable>` typed against an Enumeration DataType, records `[NodeId => enum-class]` in the registrar's `getEnumMappings()`
 8. **Format** — runs `vendor/bin/php-cs-fixer` over `src/` (PSR-12) so the output passes the project's lint check
 
-Output is deterministic. CI compares `composer generate && git diff --exit-code` to ensure committed PHP matches generator output.
+Output is deterministic. There is no automatic check in CI: run `php generate.php` and look at `git diff` before committing.
 
 ## When to re-generate
 
@@ -32,7 +32,6 @@ Output is deterministic. CI compares `composer generate && git diff --exit-code`
 | Upstream `UA-Nodeset` released a new version | `cd UA-Nodeset && git pull && cd ..` then `composer generate` |
 | You added a new spec's XML to `UA-Nodeset/Schema/` | `composer generate` |
 | You modified `generate.php` itself | `composer generate` (twice — first run produces output, second confirms idempotence) |
-| CI fails with "drift detected" | Pull the change, `composer generate`, commit. Don't hand-edit the diff. |
 
 ## Adding a new companion spec
 
@@ -64,18 +63,6 @@ Output is deterministic. CI compares `composer generate && git diff --exit-code`
    ```
 
 If the new spec depends on other specs not yet in this repo, the generator will emit a clear "missing dependency: `<DepSpec>`" error. Add the dependency XML first.
-
-## CI verification
-
-`.github/workflows/tests.yml` (project-level) runs:
-
-```bash
-composer install
-composer generate
-git diff --exit-code
-```
-
-If `composer generate` produces a diff, CI fails. The fix is always to commit the regenerated files — never disable the check.
 
 ## Vendor / proprietary NodeSets
 
@@ -142,4 +129,4 @@ Files under `src/` carry `@generated` annotations in the PHPDoc. Next `composer 
 - **For all specs**: edit `generate.php` (the emitter logic)
 - **For one spec only**: edit the upstream XML in `UA-Nodeset/Schema/<file>.NodeSet2.xml` (will diverge from upstream — track the diff carefully) or use a custom-namespace overlay via `opcua-cli generate:nodeset`
 
-Pull requests that edit `src/` directly will fail CI's `git diff --exit-code` check.
+Do not edit `src/` directly: the next generation overwrites it.

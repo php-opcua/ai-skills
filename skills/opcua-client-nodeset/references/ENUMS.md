@@ -37,7 +37,7 @@ enum AxisMotionProfileEnumeration: int
 src/<Spec>/Enums/<EnumName>.php
 ```
 
-One file per enum. 309 files total across 51 specs.
+One file per enum. 314 files total across 52 specs.
 
 ## Auto-cast pipeline
 

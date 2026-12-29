@@ -6,20 +6,19 @@ Mistakes AI coding assistants frequently make with `opcua-client-nodeset`. Read 
 
 **Wrong**:
 ```php
-// src/Robotics/DataTypes/AxisInformation.php — manually edited
-final readonly class AxisInformation implements WireSerializable
+// src/AMB/Types/NameNodeIdDataType.php — manually edited
+readonly class NameNodeIdDataType
 {
     public function __construct(
-        public string $name,
-        public float $minValue,
-        public float $maxValue,
+        public LocalizedText $Name,
+        public NodeId $NodeId,
         public string $myCustomField,   // ← added by hand
-    ) {}
-    // …
+    ) {
+    }
 }
 ```
 
-Next `composer generate` overwrites your edit silently. Every PR that touches `src/` directly fails CI's `git diff --exit-code` check.
+Next `composer generate` overwrites your edit silently. The field would not match the wire format either.
 
 **Right**: edit `generate.php` if generation logic needs to change, OR add a wrapper in your application namespace, OR use `opcua-cli generate:nodeset` against a vendor XML to produce parallel types under your own namespace.
 
@@ -28,7 +27,7 @@ Next `composer generate` overwrites your edit silently. Every PR that touches `s
 **Wrong**:
 ```php
 $client = ClientBuilder::create()->connect('opc.tcp://...');
-$client->getRepository()->register(new AxisInformationCodec());
+$client->getRepository()->register(new NameNodeIdDataTypeCodec());
 $client->getRepository()->register(new MotionDeviceCodec());
 // …repeat for every codec
 ```
@@ -88,7 +87,7 @@ When a node's DataType isn't covered by any loaded registrar, `getValue()` retur
 ```php
 $value = $client->read('ns=2;s=Custom')->getValue();
 // $value might be: \PhpOpcua\Client\Types\ExtensionObject (raw)
-// OR: \PhpOpcua\Nodeset\Robotics\DataTypes\AxisInformation (decoded)
+// OR: \PhpOpcua\Nodeset\AMB\Types\NameNodeIdDataType (decoded)
 ```
 
 **Right** — defensive code:
@@ -104,8 +103,8 @@ if ($value instanceof \PhpOpcua\Client\Types\ExtensionObject) {
 
 Or assert the expected type:
 ```php
-$axis = $client->read('ns=2;s=Axis1')->getValue();
-assert($axis instanceof AxisInformation, 'Robotics registrar not loaded');
+$name = $client->read('ns=2;s=Asset/Name')->getValue();
+assert($name instanceof NameNodeIdDataType, 'AMB registrar not loaded');
 ```
 
 ## 6. Cross-spec type imports
@@ -116,7 +115,7 @@ When a DTO references a type from another spec (very common — DI types appear 
 ```php
 namespace App;
 
-use PhpOpcua\Nodeset\Robotics\DataTypes\EngineeringUnit;   // doesn't exist there
+use PhpOpcua\Nodeset\Robotics\Types\EngineeringUnit;   // doesn't exist there
 ```
 
 `EngineeringUnit` is a DI type, not a Robotics type. Robotics' DTOs import it from `\PhpOpcua\Nodeset\DI\Enums\EngineeringUnit`.

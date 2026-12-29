@@ -1,4 +1,4 @@
-# Catalogue — the 51 companion specifications
+# Catalogue — the 52 companion specifications
 
 One-line description per spec. Use this to pick the right registrar for a given domain. Folder names under `src/` match the registrar class prefix.
 
@@ -96,8 +96,8 @@ ls src/
 # Find the registrar for a known spec name
 find src -name '*Registrar.php' | head -20
 
-# See which specs ship a particular DataType (e.g. AxisInformation)
-find src -name 'AxisInformation.php'
+# See which specs ship a particular DataType (e.g. NameNodeIdDataType)
+find src -name 'NameNodeIdDataType.php'
 ```
 
 ## Spec families that go together
