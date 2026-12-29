@@ -161,7 +161,7 @@ The workflow runs on tag pushes and uploads PHARs as GitHub Release assets. The 
 - `tests/Unit/` — argv parsing, output formatting, code generation against fixture XML
 - `tests/Integration/` — end-to-end against `uanetstandard-test-suite`'s servers (Linux only)
 
-The `composer test` script runs Pest. CI runs both groups against PHP 8.2/8.3/8.4/8.5 × Linux/macOS/Windows for unit, Linux only for integration.
+The `composer test` script runs Pest. CI runs both groups against PHP 8.2/8.3/8.4/8.5/8.6 × Linux/macOS/Windows for unit, Linux only for integration.
 
 ## Logging
 

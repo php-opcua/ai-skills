@@ -30,8 +30,8 @@ src/Generated/OpcUa/
 ├── Enums/
 │   ├── MotionStateEnum.php              ← enum: int with TitleCase cases
 │   └── …
-├── DataTypes/
-│   ├── AxisInfo.php                     ← readonly class DTO with WireSerializable
+├── Types/
+│   ├── AxisInfo.php                     ← readonly class DTO
 │   └── …
 └── Codecs/
     ├── AxisInfoCodec.php                ← implements PhpOpcua\Client\Encoding\ExtensionObjectCodec
@@ -46,6 +46,7 @@ Identical shape to what `php-opcua/opcua-client-nodeset` ships for OPC Foundatio
 | --- | --- | --- |
 | `--output=PATH` | `./generated/` | Output directory (created if missing) |
 | `--namespace=NS` | `Generated\OpcUa` | PHP namespace for generated classes |
+| `--nodesets=DIR` | directory of the XML | Where to look for the other specifications the file refers to |
 
 ### Naming derivation
 
@@ -66,7 +67,7 @@ $client = ClientBuilder::create()
     ->connect('opc.tcp://...');
 
 $value = $client->read('ns=2;s=AxisInfo')->getValue();
-// → App\OpcUa\Vendor\DataTypes\AxisInfo (typed DTO)
+// → App\OpcUa\Vendor\Types\AxisInfo (typed DTO)
 ```
 
 ### Dependencies on other NodeSets
@@ -79,6 +80,13 @@ Two strategies:
 
 1. **Generate every dependent NodeSet** the same way, in the same `--namespace` tree.
 2. **Or use the shipped `php-opcua/opcua-client-nodeset`** for OPC Foundation upstream specs (DI, Machinery, etc.) — the generator detects this and emits `\PhpOpcua\Nodeset\DI\DIRegistrar` in the dependency list instead of regenerating it. Verify by inspecting the generated `<SpecName>Registrar::dependencyRegistrars()` body.
+
+### Encoding
+
+- Codecs are registered under the NodeId of the binary encoding, not of the DataType.
+- Optional fields, unions, inherited fields and nested structures follow OPC UA Part 6.
+- Structures that cannot be generated correctly are skipped with a message on stderr (`Skipped X: reason.`); the exit code stays 0.
+- `new <Spec>Registrar(namespaceArray: $namespaces)` adapts the indexes of the file to those of the server.
 
 ### Idempotence
 
@@ -169,6 +177,6 @@ The pattern lets you integrate against a server whose NodeSet you don't have a p
 
 ## Where this lives in `php-opcua/opcua-client-nodeset`
 
-The shipped 51 OPC Foundation companion specs in `php-opcua/opcua-client-nodeset` are produced by the same generator (the per-package `generate.php` calls into `php-opcua/opcua-cli`'s `CodeGenerator` internally — they share code). When you `composer require php-opcua/opcua-client-nodeset`, you get the upstream specs pre-generated.
+The shipped 52 OPC Foundation companion specs in `php-opcua/opcua-client-nodeset` are produced by the same generator (the per-package `generate.php` calls into `php-opcua/opcua-cli`'s `CodeGenerator` internally — they share code). When you `composer require php-opcua/opcua-client-nodeset`, you get the upstream specs pre-generated.
 
 When you have a vendor NodeSet2 NOT in upstream, that's when `opcua-cli generate:nodeset` shines.

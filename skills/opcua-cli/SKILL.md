@@ -2,14 +2,14 @@
 name: opcua-cli
 description: Interact with OPC UA servers from the terminal using php-opcua/opcua-cli. 11 single-shot commands — browse, read, write, watch values in real time, explore the address space with an interactive TUI, discover endpoints, manage server certificate trust, generate typed PHP classes from a NodeSet2.xml, dump a server's address space to NodeSet2.xml. Pipe-friendly JSON output, no framework dependencies. Use this skill whenever the user wants to script OPC UA from a shell, debug a server interactively, generate PHP from a vendor's NodeSet2.xml, or set up CI checks against an OPC UA endpoint.
 license: MIT
-compatibility: Requires PHP >= 8.2 and ext-openssl. The `explore` interactive TUI requires `php-tui/php-tui` ^0.2.1 and works on Linux/macOS only — Windows is not yet supported by the upstream TUI library. Lock-step with php-opcua/opcua-client v4.4+.
+compatibility: Requires PHP >= 8.2 and ext-openssl. The `explore` interactive TUI requires `php-tui/php-tui` ^0.2.1 and works on Linux/macOS only — Windows is not yet supported by the upstream TUI library. Lock-step with php-opcua/opcua-client v4.7+.
 metadata:
   package: php-opcua/opcua-cli
-  version: v4.4.0
+  version: v4.7.0
   ecosystem: php-opcua
 ---
 
-# php-opcua/opcua-cli — v4.4.0 skill
+# php-opcua/opcua-cli — v4.7.0 skill
 
 A pure-PHP, no-framework CLI tool for OPC UA. Wraps `php-opcua/opcua-client` into 11 composable single-shot commands. Every command supports `--json` for piping into `jq` / Unix tools, every connection method (auth, security, cert paths) is the same across commands, and the `explore` command opens a full-screen TUI for ad-hoc address-space browsing.
 
@@ -138,6 +138,12 @@ opcua-cli watch opc.tcp://server.example:4840 'ns=2;s=Temp'    # subscription mo
 | `--debug-file=PATH` | | Debug log to a file |
 | `--help` | `-h` | Show help (overall or per command: `opcua-cli read --help`) |
 | `--version` | `-v` | Show CLI version |
+
+## v4.7.0
+
+- `generate:nodeset` follows the OPC UA binary encoding: regenerate code produced by earlier versions, it is not used by real servers' values.
+- New option `--nodesets=DIR` for types of other specifications.
+- `dump:nodeset` and `browse --recursive` go on when a server lists nodes that do not exist.
 
 ## v4.4.0 alignment
 

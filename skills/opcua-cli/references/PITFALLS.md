@@ -265,6 +265,6 @@ The CLI maps Bad statuses to exit code 4 for `read` / `write`, but the value is 
 
 ## 17. Pinning to the wrong `opcua-client` version
 
-`opcua-cli` v4.4 requires `opcua-client` ^4.4 — the constraint is `"php-opcua/opcua-client": "^4.4.0"` in the CLI's composer.json. Mixing major-minor versions across the ecosystem (e.g. CLI v4.4 + opcua-client v4.3) will fail composer resolution.
+`opcua-cli` v4.7 requires `opcua-client` ^4.7 — the constraint is `"php-opcua/opcua-client": "^4.7.0"` in the CLI's composer.json. Mixing major-minor versions across the ecosystem (e.g. CLI v4.7 + opcua-client v4.5) will fail composer resolution.
 
 **Right** — let composer's lock-step resolution do the work; don't pin sub-deps manually.
