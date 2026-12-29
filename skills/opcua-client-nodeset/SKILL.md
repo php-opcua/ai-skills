@@ -2,16 +2,16 @@
 name: opcua-client-nodeset
 description: Drop pre-generated PHP types for 51 OPC Foundation companion specifications (Robotics, MachineTool, DI, Machinery, BACnet, MTConnect, AutoID, ISA-95, PackML, PROFINET, …) into a php-opcua/opcua-client application. One ClientBuilder::loadGeneratedTypes(new RoboticsRegistrar()) call and every read on a structured node returns a typed PHP enum or readonly DTO instead of a raw ExtensionObject. Use this skill whenever an OPC UA task involves a companion specification — typed enums, Structure DataType decoding, well-known NodeId constants, dependency-resolved codec registration, or re-generating PHP from NodeSet2.xml.
 license: MIT
-compatibility: Requires PHP >= 8.2 and php-opcua/opcua-client v4.5+. Pure PHP — no C extensions. The bundled UA-Nodeset/ XML sources are MIT-licensed by the OPC Foundation.
+compatibility: Requires PHP >= 8.2 and php-opcua/opcua-client v4.7+. Pure PHP — no C extensions. The bundled UA-Nodeset/ XML sources are MIT-licensed by the OPC Foundation.
 metadata:
   package: php-opcua/opcua-client-nodeset
-  version: v4.5.0
+  version: v4.7.0
   ecosystem: php-opcua
   generated_files: 807
   specifications: 51
 ---
 
-# php-opcua/opcua-client-nodeset — v4.5.0 skill
+# php-opcua/opcua-client-nodeset — v4.7.0 skill
 
 Pre-generated PHP types for 51 OPC Foundation companion specifications. A read-only library — every file in `src/` is the deterministic output of `composer generate` against `UA-Nodeset/`. Plug it into `opcua-client` with one builder call and structured OPC UA values come back as typed PHP enums and `readonly` DTOs.
 
@@ -144,6 +144,12 @@ foreach (OperationalModeEnumeration::cases() as $case) { /* … */ }
 
 $dto = new AxisInformation(name: 'X', minValue: 0.0, maxValue: 100.0, unit: …);
 ```
+
+## v4.7.0 alignment
+
+- Composer constraint: `"php-opcua/opcua-client": "^4.7.0"`
+- String, ByteString and DateTime properties of the DTOs are nullable: handle `null` before using them.
+- DTOs with `NodeId` and `LocalizedText` properties can now be constructed. Structures with optional fields, unions, inherited or nested structure fields are still not decoded correctly (see the CHANGELOG).
 
 ## v4.5.0 alignment
 
