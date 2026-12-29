@@ -2,14 +2,14 @@
 name: opcua-session-manager
 description: Keep OPC UA sessions alive across PHP requests via a ReactPHP daemon and local IPC (Unix-domain socket on Linux/macOS, TCP loopback on Windows — auto-selected). ManagedClient is a drop-in OpcUaClientInterface replacement for php-opcua/opcua-client's Client — same API surface, persistent sessions, ~150ms handshake overhead paid once instead of every request. Use this skill whenever the user wants to eliminate per-request OPC UA connection cost, run OPC UA from PHP-FPM / Laravel / Symfony web requests, keep subscriptions / monitored items alive between requests, or operate a long-running OPC UA daemon process.
 license: MIT
-compatibility: Requires PHP >= 8.2 with ext-openssl. ext-pcntl recommended for signal-driven shutdown. The daemon needs to run as a long-lived process (systemd / Supervisor / Docker). Lock-step with php-opcua/opcua-client v4.5.0+.
+compatibility: Requires PHP >= 8.2 with ext-openssl. ext-pcntl recommended for signal-driven shutdown. The daemon needs to run as a long-lived process (systemd / Supervisor / Docker). Lock-step with php-opcua/opcua-client v4.7.0+.
 metadata:
   package: php-opcua/opcua-session-manager
-  version: v4.5.0
+  version: v4.7.0
   ecosystem: php-opcua
 ---
 
-# php-opcua/opcua-session-manager — v4.5.0 skill
+# php-opcua/opcua-session-manager — v4.7.0 skill
 
 A ReactPHP daemon that holds OPC UA sessions in memory across short-lived PHP requests. `ManagedClient` is a drop-in `OpcUaClientInterface` replacement that talks to the daemon via local IPC — the application code is **identical** to direct `Client` usage, but the OPC UA handshake (50–200 ms) is paid once at daemon startup, not per request.
 
@@ -166,6 +166,15 @@ $daemon = new SessionManagerDaemon(
 $daemon->run();
 ```
 
+## What v4.7.0 added on top of v4.5
+
+Lock-step with `opcua-client` v4.7.0, a security release. The IPC protocol does not change.
+
+- **`setOperationRetries(read, write, call)`** — the daemon repeats a call after recovering a lost connection; with a limit of `0` it recovers the session but does not repeat it. Use `setOperationRetries(write: 0, call: 0)` when a command must not run twice.
+- **`setMaxMessageSize()`, `setMaxPages()`** — limits on what a server can send.
+- **`setSessionTimeout()`, `setRecreateExpiredSession()`, `setRenewSecurityToken()`, `setReactivateSession()`** — session options of the core client.
+- **`TrustPolicy::Full` requires a CA certificate**, third argument of `setClientCertificate()`.
+
 ## What v4.5.0 added on top of v4.4
 
 Lock-step with `opcua-client` v4.5.0 — the core's security-hardening release. No new IPC commands; the package plumbs through two core changes that cross the daemon boundary.
@@ -211,7 +220,7 @@ No IPC protocol change — old clients continue to work against new daemons (and
 
 8. **Custom modules go on the daemon side**, not the client side. Register them when constructing `SessionManagerDaemon` so every session gets them. `ManagedClient::$method(...args)` routes through the generic `invoke` IPC + the registered `ParamDeserializerInterface`. See [`references/CUSTOM-MODULES.md`](references/CUSTOM-MODULES.md).
 
-9. **Lock-step versions**. `php-opcua/opcua-session-manager` v4.5.0 requires `opcua-client` v4.5.0. Don't mix-and-match minor versions.
+9. **Lock-step versions**. `php-opcua/opcua-session-manager` v4.7.0 requires `opcua-client` v4.7.0. Don't mix-and-match minor versions.
 
 ## Common pitfalls (read before generating code)
 
