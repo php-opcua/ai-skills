@@ -12,6 +12,7 @@ new ReverseConnectListener(
     ?LoggerInterface $logger = null,        // PSR-3; defaults to NullLogger
     ?EventDispatcherInterface $dispatcher = null, // PSR-14; null = events disabled
     int $maxFrameSize = 65535,              // hard cap on a single RHE frame
+    float $frameTimeout = 5.0,              // seconds a peer has to send its RHE
 );
 ```
 
@@ -61,7 +62,7 @@ One inbound connection per call. The timeout is the **total wall-clock budget** 
 Internally:
 1. `stream_select()` on the server socket with the given timeout → `0` changed ⇒ `ReverseConnectTimeoutException`.
 2. `stream_socket_accept()` the connection.
-3. `stream_set_timeout()` on the accepted socket (≥ 1s) so a stalled peer can't hang the read forever.
+3. The frame is read until the earlier of `frameTimeout` and the end of the budget, so a stalled or slow peer cannot hold the listener.
 4. `readFrame()` → header (8 B), then `MessageSize - 8` bytes, bounded by `maxFrameSize`.
 5. Dispatch `ReverseHelloReceived`.
 6. `validator->ensureAccepted()` → on rejection: close socket, dispatch `ReverseConnectRejected`, throw `ReverseConnectRejectedException`.
@@ -94,7 +95,7 @@ while ($running) {
         continue;                       // socket already closed by the listener
     }
 
-    $client = (new ReverseConnectClientFactory())->buildClient($session, $configure);
+    $client = (new ReverseConnectClientFactory())->buildClient($session, $configure, listener: $listener);
     handle($client);                    // your logic
     $client->disconnect();
 }
@@ -119,7 +120,8 @@ $client = (new ReverseConnectClientFactory())->buildClient(
           ->setEventDispatcher($dispatcher);
         // identity, trust store, custom modules — anything ClientBuilder supports
     },
-    readTimeout: 10.0,   // optional; applied to the inherited socket
+    readTimeout: 10.0,   // optional
+    listener: $listener, // the server opens every connection, reconnections included
 );
 ```
 

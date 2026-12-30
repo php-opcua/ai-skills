@@ -42,7 +42,9 @@ Failure signatures and the fixes, ordered by how often they bite.
 
 **Cause:** calling `ClientBuilder::create()->connect($session->endpointUrl)` directly throws away the socket the server already handed you and opens a fresh outbound channel — exactly what Reverse Connect exists to avoid.
 
-**Fix:** always go through `ReverseConnectClientFactory::buildClient($session, $configure)`. It wraps the live socket via `TcpTransport::fromConnectedSocket()` and the core skips the redundant connect.
+The same happens when `buildClient()` is called without `listener:`: discovery and reconnection dial out.
+
+**Fix:** always go through `ReverseConnectClientFactory::buildClient($session, $configure, listener: $listener)`. The first connect waits for the server to dial again (about 15s with UA-.NETStandard); raise `acceptTimeout` if yours dials less often.
 
 ## 6. Leaked sockets / listener
 
@@ -74,7 +76,7 @@ Failure signatures and the fixes, ordered by how often they bite.
 
 **Cause:** the server connected but didn't finish sending the framed RHE within the read budget (network blip, server crash, wrong protocol on the port).
 
-**Fix:** confirm the peer is actually an OPC UA reverse-connecting server (not a port scanner or load-balancer health probe). The read timeout derives from the `accept()` budget; give a slow link a larger `timeoutSeconds`.
+**Fix:** confirm the peer is actually an OPC UA reverse-connecting server (not a port scanner or load-balancer health probe). The read is limited by `frameTimeout` (5s) and by the `accept()` budget; raise them for a slow link.
 
 ## 10. Expecting concurrency from one listener
 

@@ -57,7 +57,7 @@ This is the crux of the integration with the core. After `accept()`, the socket 
 
 `ReverseConnectClientFactory::buildClient()`:
 
-1. `TcpTransport::fromConnectedSocket($session->socket, $readTimeout)` — wraps the existing resource instead of opening a new one.
+1. With `listener:`, a `ReverseConnectTransport`: the accepted socket serves discovery, and each further connection (session, reconnection) is the server's next ReverseHello on the listener. Without it, `TcpTransport::fromConnectedSocket($session->socket, $readTimeout)`, and further connections are dialled to `EndpointUrl`.
 2. `ClientBuilder::create()->setTransport($transport)` — injects it via the `ClientTransportInterface` seam (added in core v4.4.0).
 3. runs the optional `$configure(ClientBuilder)` callback (security, identity, logger, dispatcher, extra modules).
 4. `->connect($session->endpointUrl)` — the core's `ManagesConnectionTrait::performConnect()` checks `transport->isConnected()`, finds it `true`, and **skips the outbound `connect($host, $port)`**, proceeding straight to the UA-TCP handshake on the inherited socket.
@@ -66,7 +66,7 @@ If you instead called `ClientBuilder::connect($endpointUrl)` yourself, the core 
 
 ## Dependency boundary with the core
 
-- Hard requirement: `php-opcua/opcua-client ^4.4`. The `fromConnectedSocket()` factory and the already-connected skip are both v4.4.0 additions.
+- Hard requirement: `php-opcua/opcua-client ^4.7`. The `fromConnectedSocket()` factory and the already-connected skip are both v4.4.0 additions.
 - Reused core types: `Encoding\BinaryDecoder`, `Exception\EncodingException`, `Transport\TcpTransport`, `Client`, `ClientBuilder`.
 - This package adds **no** OPC UA service logic. It ends where the core begins: a connected `Client`.
 

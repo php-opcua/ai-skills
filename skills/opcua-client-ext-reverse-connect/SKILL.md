@@ -1,16 +1,16 @@
 ---
 name: opcua-client-ext-reverse-connect
-description: Accept OPC UA Reverse Connect (ReverseHello / RHE) handshakes in PHP using php-opcua/opcua-client-ext-reverse-connect v4.4.0 — the client-side half of OPC UA Part 6 §7.1.2.3. The server dials the client; this package listens, decodes and whitelists the RHE frame, then hands a fully connected Client back through the standard ClientBuilder. Use this skill whenever a task involves Reverse Connect, ReverseHello, RHE frames, server-initiated OPC UA connections, NAT/firewall traversal for opc.tcp://, edge gateways calling home, or extending php-opcua/opcua-client with a reverse listener.
+description: Accept OPC UA Reverse Connect (ReverseHello / RHE) handshakes in PHP using php-opcua/opcua-client-ext-reverse-connect v4.7.0 — the client-side half of OPC UA Part 6 §7.1.2.3. The server dials the client; this package listens, decodes and whitelists the RHE frame, then hands a fully connected Client back through the standard ClientBuilder. Use this skill whenever a task involves Reverse Connect, ReverseHello, RHE frames, server-initiated OPC UA connections, NAT/firewall traversal for opc.tcp://, edge gateways calling home, or extending php-opcua/opcua-client with a reverse listener.
 license: MIT
-compatibility: Requires PHP >= 8.2, ext-openssl, and php-opcua/opcua-client ^4.4 (uses TcpTransport::fromConnectedSocket() and the ManagesConnectionTrait::performConnect() already-connected skip). Pure PHP — no C extensions.
+compatibility: Requires PHP >= 8.2, ext-openssl, and php-opcua/opcua-client ^4.7 (uses TcpTransport::fromConnectedSocket() and the ManagesConnectionTrait::performConnect() already-connected skip). Pure PHP — no C extensions.
 metadata:
   package: php-opcua/opcua-client-ext-reverse-connect
-  version: v4.4.0
+  version: v4.7.0
   ecosystem: php-opcua
   extends: php-opcua/opcua-client
 ---
 
-# php-opcua/opcua-client-ext-reverse-connect — v4.4.0 skill
+# php-opcua/opcua-client-ext-reverse-connect — v4.7.0 skill
 
 An optional extension of [`php-opcua/opcua-client`](https://github.com/php-opcua/opcua-client) implementing the **client side** of OPC UA Reverse Connect (Part 6 §7.1.2.3). In Reverse Connect the **server initiates the TCP connection** to the client and announces itself with a ReverseHello (`RHE`) frame; from there the normal UA-TCP handshake proceeds on the same socket. This package binds the listener, decodes and validates the RHE, and bridges the live socket into the standard `ClientBuilder` flow.
 
@@ -83,6 +83,7 @@ try {
             $b->setSecurityPolicy(SecurityPolicy::None)
               ->setSecurityMode(SecurityMode::None);
         },
+        listener: $listener,
     );
 
     // 5. From here it's the ordinary opcua-client API.
@@ -111,12 +112,13 @@ All classes are in `PhpOpcua\Client\ExtReverseConnect`.
 
 | Class | Role |
 | --- | --- |
-| `ReverseConnectListener` | Binds the TCP server socket; `accept()` returns a validated `ReverseConnectSession`. Ctor: `(string $bindHost, int $bindPort, ReverseHelloValidator $validator, ?LoggerInterface $logger = null, ?EventDispatcherInterface $dispatcher = null, int $maxFrameSize = 65535)`. Methods: `listen()`, `accept(float $timeoutSeconds)`, `close()`, `getBindAddress()`, `isListening()`. `listen()`/`close()` are idempotent. |
+| `ReverseConnectListener` | Binds the TCP server socket; `accept()` returns a validated `ReverseConnectSession`. Ctor: `(string $bindHost, int $bindPort, ReverseHelloValidator $validator, ?LoggerInterface $logger = null, ?EventDispatcherInterface $dispatcher = null, int $maxFrameSize = 65535, float $frameTimeout = 5.0)`. Methods: `listen()`, `accept(float $timeoutSeconds)`, `close()`, `getBindAddress()`, `isListening()`. `listen()`/`close()` are idempotent. |
 | `ReverseHelloParser` | Pure decoder. `parse(string $frame, int $maxFrameSize = 65535): ReverseHelloMessage`. Consts `MIN_FRAME_SIZE = 16`, `DEFAULT_MAX_FRAME_SIZE = 65535`. No I/O. |
 | `ReverseHelloMessage` | `final readonly` DTO: `public string $serverUri`, `public string $endpointUrl`. Null OPC UA strings (length `-1`) normalised to `''`. |
 | `ReverseHelloValidator` | Whitelist + scheme guard. Ctor `(iterable<string> $allowedServerUris)`. `ensureAccepted(msg)` (throws), `isAccepted(msg): bool`, `getAllowedServerUris(): list<string>`. **Empty whitelist = reject all.** |
 | `ReverseConnectSession` | `final readonly` value object: `public string $serverUri`, `public string $endpointUrl`, `public mixed $socket` (live, connected TCP stream resource). |
-| `ReverseConnectClientFactory` | Bridge to the core. `buildClient(ReverseConnectSession $session, ?Closure $configure = null, ?float $readTimeout = null): Client`. |
+| `ReverseConnectClientFactory` | Bridge to the core. `buildClient(ReverseConnectSession $session, ?Closure $configure = null, ?float $readTimeout = null, ?ReverseConnectListener $listener = null, float $acceptTimeout = 30.0): Client`. **Pass `listener:`**, otherwise discovery and reconnection dial the announced `EndpointUrl`. |
+| `ReverseConnectTransport` | Core `ClientTransportInterface` used by the factory when `listener:` is given: waits for the server's next ReverseHello instead of dialling. |
 
 ### Events (PSR-14) — dispatched only when a dispatcher is supplied to the listener
 
@@ -140,7 +142,7 @@ All classes are in `PhpOpcua\Client\ExtReverseConnect`.
 1. **Bind `0.0.0.0` for remote/containerised servers, `127.0.0.1` only for loopback-reachable ones.** A server in a Docker container reaches the host via `host.docker.internal` → the bridge gateway IP, which cannot reach a `127.0.0.1`-bound listener. See [`references/PITFALLS.md`](references/PITFALLS.md).
 2. **Always whitelist real `ServerUri`s.** Never pass an empty whitelist expecting "accept all" — it does the opposite (fail-secure). Never disable validation.
 3. **Treat `accept()` as one-shot per call.** Wrap it in a loop for multiple servers; each call returns one session. There is no built-in concurrency.
-4. **Reuse the socket via the factory — don't re-`connect()` to `endpointUrl` yourself.** That would open a second outbound channel and defeat the whole point of Reverse Connect (the server may be behind NAT and unreachable outbound).
+4. **Pass `listener:` to the factory and reuse the socket — don't re-`connect()` to `endpointUrl` yourself.** That would open a second outbound channel and defeat the whole point of Reverse Connect (the server may be behind NAT and unreachable outbound).
 5. **`close()` the listener in `finally`; `disconnect()` the client in `finally`.** The session owns the socket until the factory's transport takes it over.
 6. **Logs via PSR-3 (`$logger` ctor arg), events via PSR-14 (`$dispatcher` ctor arg).** Events are not even constructed when no dispatcher is supplied — zero overhead.
 7. **Match the security config on both ends.** The `$configure` callback sets `SecurityPolicy`/`SecurityMode`/identity exactly as a normal client would; the announced `endpointUrl` and the server certificate drive validation, not the listener bind interface.
