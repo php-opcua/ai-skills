@@ -32,7 +32,7 @@ Failure signatures and fixes, ordered by how often they bite.
 
 **Cause:** two distinct layers — `HttpsRequestException` = no HTTP response at all (DNS/TLS/connect failure); `HttpsStatusException` = a real response with a non-2xx status (you get `->statusCode` and `->responseBody`).
 
-**Fix:** catch `HttpsStatusException` to inspect the status/body (e.g. extract a fault), `HttpsRequestException` for connectivity. Both extend `HttpsTransportException` if you want one catch-all.
+**Fix:** catch `HttpsStatusException` to inspect the status/body (e.g. extract a fault), `HttpsRequestException` for connectivity. Both implement `HttpsTransportException` and extend the core `ConnectionException` if you want one catch-all.
 
 ## 5. Disabling TLS verification against a real server
 
@@ -52,7 +52,7 @@ Failure signatures and fixes, ordered by how often they bite.
 
 ## 7. Invalid or wrong-scheme endpoint URL
 
-**Symptom:** `HttpsTransportException: Endpoint URL must use opc.https:// or https://` or `Invalid endpoint URL`.
+**Symptom:** `HttpsConfigurationException: Endpoint URL must use opc.https:// or https://` or `Invalid endpoint URL`.
 
 **Cause:** the transport normalises `opc.https://` → `https://` and rejects other schemes (e.g. `opc.tcp://`).
 
@@ -76,7 +76,7 @@ Failure signatures and fixes, ordered by how often they bite.
 
 ## 10. `receive() called without a pending response`
 
-**Symptom:** `HttpsTransportException: out-of-order use of the transport`.
+**Symptom:** `HttpsRequestException: out-of-order use of the transport`.
 
 **Cause:** `receive()` was called with nothing buffered — generally only when driving the transport directly in a test, not through the core pipeline.
 

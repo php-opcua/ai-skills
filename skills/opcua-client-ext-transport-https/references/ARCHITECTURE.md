@@ -26,7 +26,7 @@ Two more contract methods make the core skip the parts that don't apply:
 - **`isSecureChannelExternal(): true`** — the core's `openSecureChannelExternal()` branch skips `OpenSecureChannel`; TLS already provides the secure channel.
 - **`createProbe(): self`** — returns a fresh transport sharing the same HTTP client, encoding, endpoint, timeout, logger, and dispatcher (used by the core for endpoint probing).
 
-`connect()` is a **no-op** (it only throws `ConnectionException` if the transport was already `close()`d) — HTTPS is stateless, there is no socket to open. `isConnected()` is simply "not closed".
+`connect()` opens nothing (HTTPS is stateless), it only makes a closed transport usable again, which is what lets the core reconnect. `isConnected()` is simply "not closed".
 
 ## The synthetic HEL/ACK
 
@@ -62,10 +62,10 @@ JSON (`JsonHttpsEncoding`) does the same strip, then additionally **transcodes**
 
 ## Receive buffering & size guard
 
-`send()` performs the POST and buffers the decoded frame; `receive()` hands back the pending `ACK` first, then the pending response. A response larger than the configured receive buffer (`setReceiveBufferSize()`, default 65535) raises the core's `ProtocolException`. Calling `receive()` with nothing buffered raises `HttpsTransportException` ("out-of-order use") — a guard against driving the transport incorrectly.
+`send()` performs the POST and buffers the decoded frame; `receive()` hands back the pending `ACK` first, then the pending response. A response larger than the maximum message size announced in the client's `HEL` raises `HttpsResponseTooLargeException`; `setReceiveBufferSize()` is ignored, because the chunk size does not apply to HTTP. Calling `receive()` with nothing buffered raises `HttpsRequestException` ("out-of-order use") — a guard against driving the transport incorrectly.
 
 ## Dependency boundary with the core
 
-- Hard requirement: `php-opcua/opcua-client ^4.4` — `ClientTransportInterface::createProbe()` / `isSecureChannelExternal()` and the `openSecureChannelExternal()` skip are v4.4 additions.
+- Hard requirement: `php-opcua/opcua-client ^4.7` — `ClientTransportInterface::createProbe()` / `isSecureChannelExternal()` and the `openSecureChannelExternal()` skip are v4.4 additions.
 - Reused core types: `Transport\ClientTransportInterface`, `Protocol\MessageHeader`, `Protocol\HelloMessage`, `Encoding\BinaryDecoder` / `BinaryEncoder`, `Types\NodeId`, `Exception\ConnectionException` / `ProtocolException`.
 - The package adds the HTTP/encoding machinery; it ends where the core begins — a connected `Client`.

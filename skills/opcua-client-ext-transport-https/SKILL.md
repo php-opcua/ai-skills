@@ -1,16 +1,16 @@
 ---
 name: opcua-client-ext-transport-https
-description: Connect a PHP OPC UA client over opc.https:// (OPC UA Part 6 §7.4) using php-opcua/opcua-client-ext-transport-https v4.4.0 — a ClientTransportInterface that exchanges each UA message as one HTTPS POST, with TLS acting as the secure channel (no OpenSecureChannel). Ships a Binary encoding (§7.4.4, production-ready) and a JSON encoding (§7.4.5, GetEndpoints-only reference). Use this skill whenever a task involves opc.https://, opc.wss://-style HTTPS OPC UA transport, HTTPS binary/JSON mappings, corporate-proxy/firewall-friendly OPC UA over 443, or wiring a custom transport into opcua-client.
+description: Connect a PHP OPC UA client over opc.https:// (OPC UA Part 6 §7.4) using php-opcua/opcua-client-ext-transport-https v4.7.0 — a ClientTransportInterface that exchanges each UA message as one HTTPS POST, with TLS acting as the secure channel (no OpenSecureChannel). Ships a Binary encoding (§7.4.4, production-ready) and a JSON encoding (§7.4.5, GetEndpoints-only reference). Use this skill whenever a task involves opc.https://, opc.wss://-style HTTPS OPC UA transport, HTTPS binary/JSON mappings, corporate-proxy/firewall-friendly OPC UA over 443, or wiring a custom transport into opcua-client.
 license: MIT
-compatibility: Requires PHP >= 8.2, ext-curl, ext-openssl, and php-opcua/opcua-client ^4.4 (the ClientTransportInterface seam — createProbe(), isSecureChannelExternal(), and the openSecureChannelExternal() skip). Pure PHP.
+compatibility: Requires PHP >= 8.2, ext-curl, ext-openssl, and php-opcua/opcua-client ^4.7 (the ClientTransportInterface seam — createProbe(), isSecureChannelExternal(), and the openSecureChannelExternal() skip). Pure PHP.
 metadata:
   package: php-opcua/opcua-client-ext-transport-https
-  version: v4.4.0
+  version: v4.7.0
   ecosystem: php-opcua
   extends: php-opcua/opcua-client
 ---
 
-# php-opcua/opcua-client-ext-transport-https — v4.4.0 skill
+# php-opcua/opcua-client-ext-transport-https — v4.7.0 skill
 
 An optional transport extension of [`php-opcua/opcua-client`](https://github.com/php-opcua/opcua-client) implementing the OPC UA **HTTPS mappings (Part 6 §7.4)**. Each UA service message is exchanged as a single HTTPS `POST`; **TLS is the secure channel**, so the OPC UA `OpenSecureChannel` handshake is skipped entirely. The core `opcua-client` only adds two contract methods on `ClientTransportInterface`; everything else (transport, encoding strategies, HTTP client, events, exceptions) lives here under `PhpOpcua\Client\ExtTransportHttps\*`.
 
@@ -121,15 +121,16 @@ All classes are in `PhpOpcua\Client\ExtTransportHttps`.
 | `Event\HttpsResponseReceived` | `string $url`, `int $statusCode`, `int $bodyLength` |
 | `Event\HttpsRequestFailed` | `string $url`, `int $statusCode`, `Throwable $cause` |
 
-### Exceptions — all extend `Exception\HttpsTransportException` (which extends `RuntimeException`)
+### Exceptions — all implement the interface `Exception\HttpsTransportException`
 
-| Exception | Meaning |
-| --- | --- |
-| `HttpsTransportException` | Base; also raised on an invalid endpoint URL and on out-of-order `receive()`. |
-| `HttpsRequestException` | Network / TLS / connect-layer failure (no HTTP response available). |
-| `HttpsStatusException` | Non-2xx HTTP response. Ctor `(string $message, int $statusCode, string $responseBody = '')`; exposes `public readonly int $statusCode`, `public readonly string $responseBody`. |
-| `EncodingException` | Encode/decode failure (bad frame, empty body, malformed HEL/ACK). |
-| `UnsupportedEncodingException` | JSON: no codec registered for a service, or a non-`ns=0`-numeric TypeId. |
+| Exception | Core parent | Meaning |
+| --- | --- | --- |
+| `HttpsRequestException` | `ConnectionException` | Network / TLS / connect-layer failure, or out-of-order `receive()`. |
+| `HttpsStatusException` | `ConnectionException` | Non-2xx HTTP response. Exposes `public readonly int $statusCode`, `public readonly string $responseBody`. |
+| `HttpsConfigurationException` | `ConfigurationException` | Invalid endpoint URL. |
+| `HttpsResponseTooLargeException` | `ProtocolException` | Response over the client's maximum message size. |
+| `EncodingException` | `EncodingException` | Encode/decode failure (bad frame, empty body, malformed HEL/ACK). |
+| `UnsupportedEncodingException` | `EncodingException` | JSON: no codec registered for a service, or a non-`ns=0`-numeric TypeId. |
 
 ## Idiomatic patterns AI agents should follow
 
