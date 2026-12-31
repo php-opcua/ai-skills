@@ -1,14 +1,14 @@
 ---
 name: symfony-opcua
-description: Symfony 7.4+ / 8.x bundle for OPC UA. Autowires `OpcuaManager` and `OpcUaClientInterface` via DI, exposes YAML-based named connections, ships an `opcua:session` console command for the session-manager daemon, and dispatches all 56 OPC UA events through Symfony's `EventDispatcherInterface`. Use this skill whenever the user is working with OPC UA from a Symfony application — controllers, Messenger handlers, console commands, scheduled tasks, EasyAdmin / API Platform endpoints, or Pest tests.
+description: Symfony 7.4+ / 8.x bundle for OPC UA. Autowires `OpcuaManager` and `OpcUaClientInterface` via DI, exposes YAML-based named connections, ships an `opcua:session` console command for the session-manager daemon, and dispatches all OPC UA events through Symfony's `EventDispatcherInterface`. Use this skill whenever the user is working with OPC UA from a Symfony application — controllers, Messenger handlers, console commands, scheduled tasks, EasyAdmin / API Platform endpoints, or Pest tests.
 license: MIT
-version: v4.4.0
+version: v4.7.0
 compatibility:
   php: ">= 8.2"
   symfony: "7.4.x | 8.0+"
   depends_on:
-    - php-opcua/opcua-client@^4.4.0
-    - php-opcua/opcua-session-manager@^4.4.0
+    - php-opcua/opcua-client@^4.7.1
+    - php-opcua/opcua-session-manager@^4.7.0
 metadata:
   package: php-opcua/symfony-opcua
   packagist: https://packagist.org/packages/php-opcua/symfony-opcua
@@ -203,7 +203,7 @@ Progressive disclosure — only load what the task needs:
 
 - `references/CONFIG.md` — every YAML key, env vars, named connections, defaults, ServiceLocator wiring for cache pool / log channel
 - `references/SESSION_MANAGER.md` — daemon command, systemd + supervisor configs, IPC endpoints, auto-publish lifecycle, mixed-version upgrade
-- `references/EVENTS.md` — all 56 PSR-14 events, payload shapes, `#[AsEventListener]` patterns, Messenger-friendly handlers
+- `references/EVENTS.md` — the PSR-14 events, payload shapes, `#[AsEventListener]` patterns, Messenger-friendly handlers
 - `references/INTEGRATIONS.md` — Messenger, API Platform, EasyAdmin, Mercure, FrankenPHP/Octane-style worker mode, Doctrine, Monolog channels
 - `references/SECURITY.md` — policies, modes, trust store, cert auto-generation, X.509 user auth, env-driven config
 - `references/TESTING.md` — Pest setup, MockClient in test container, `self::getContainer()->set(...)`, `KernelTestCase` patterns

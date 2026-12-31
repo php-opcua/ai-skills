@@ -166,7 +166,7 @@ it('dispatches DataChangeReceived', function () {
 
 ## Integration tests with the Docker test suite
 
-Requires `php-opcua/uanetstandard-test-suite:v1.5.0` containers running on:
+Requires `php-opcua/uanetstandard-test-suite:v1.5.5` containers running on:
 
 | Port | Server |
 |---|---|
@@ -266,8 +266,8 @@ it('accepts a minimal config', function () {
 ```yaml
 strategy:
   matrix:
-    php: ['8.2', '8.3', '8.4']
-    symfony: ['7.4.*', '8.0.*']
+    php: ['8.4', '8.5', '8.6']
+    symfony: ['7.4.*', '8.2.*']
 ```
 
 For integration: spin up `uanetstandard-test-suite` as a Docker service and gate `--group=integration` behind it.

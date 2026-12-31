@@ -76,6 +76,22 @@ Map of `name => connection-config`. The default connection key is `default`.
 | `batch_size` | `null` | Max items per service request. `null` = use server's `MaxNodesPerRead/Write`. |
 | `browse_max_depth` | `10` | Default `browseRecursive()` depth. |
 
+### Retries, limits and session (v4.7+)
+
+| Key | Default | Notes |
+|---|---|---|
+| `read_retries` | `auto_retry` | Retries of a read after a lost connection |
+| `write_retries` | `auto_retry` | Same for writes. With `0` a write whose response was lost is never sent twice |
+| `call_retries` | `auto_retry` | Same for method calls |
+| `max_message_size` | 16 MiB | Largest response accepted, in bytes. `0` = no limit |
+| `max_pages` | `10000` | Result pages followed by `browseAll()` and history reads. `0` = no limit |
+| `max_empty_pages` | `100` | Empty pages in a row accepted. `0` = no limit |
+| `session_timeout` | client default | Session timeout requested from the server, in **milliseconds** |
+| `recreate_expired_session` | `true` | Recreate a session the server has expired |
+| `renew_security_token` | `true` | Renew the security token before it expires |
+| `reactivate_session` | `true` | Keep the session when reconnecting |
+| `verify_application_uri` | `true` | Check the ApplicationUri of the server certificate |
+
 ### Trust store
 
 | Key | Default | Notes |

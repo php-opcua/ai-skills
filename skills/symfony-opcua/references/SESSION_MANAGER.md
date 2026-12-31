@@ -122,13 +122,10 @@ php_opcua_symfony_opcua:
 ```php
 // OpcuaManager::shouldUseSessionManager() pseudo-code
 if (! $config['enabled']) return false;
-$unixPath = TransportFactory::toUnixPath($config['socket_path']);
-return $unixPath !== null
-    ? file_exists($unixPath)
-    : true;  // TCP endpoint: assume present, fail on first IPC call if not
+return $this->isDaemonListening($config['socket_path']);   // opens the socket, Unix or TCP
 ```
 
-Implication: under Unix, if the daemon dies, the app transparently falls back to direct `Client` mode after the socket file disappears. Under TCP loopback, the app keeps trying IPC until `TcpLoopbackTransport` raises `DaemonException`. Catch that to fail over gracefully.
+Implication: if the daemon is not running, or crashed and left its socket file behind, new connections are direct and a `notice` is logged. Connections already open through the daemon fail with `DaemonException`.
 
 ## Auth token
 
